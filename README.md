@@ -17,3 +17,14 @@ olan ünvanı yeni tabda açanda yeni tab bağlanır və mövcud taba keçilir.
   səhifəyə keçsəniz, tab bağlanmır.
 - Arxa fonda açılan təkrar tab (Ctrl+klik) sakitcə bağlanır, fokus dəyişmir.
 - Boş tablar və popup pəncərələr (məsələn, giriş pəncərələri) toxunulmaz qalır.
+
+## Köhnə tabların bağlanması
+
+Bu ayar ilkin halda söndürülüdür. Genişlənmənin ikonunu basıb onu yandırın və
+vaxtı seçin (dəqiqə, saat və ya gün): həmin vaxt ərzində baxılmayan tablar
+avtomatik bağlanacaq.
+
+- Aktiv, bərkidilmiş (pinned) və səs çıxaran tablar bağlanmır.
+- Vaxt tabdan çıxdığınız andan sayılır, ayarı saxlayanda isə yenidən başlayır.
+- Kompüterin yuxu rejimində və ya brauzerin bağlı olduğu vaxt da sayılır.
+- Bağlanan tabı Ctrl+Shift+T ilə qaytarmaq olar.

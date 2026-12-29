@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { color-scheme: light dark; }
+    body { width: 260px; margin: 16px; font: 14px system-ui, sans-serif; }
+    label { display: block; }
+    .row { display: flex; gap: 8px; margin: 12px 0; }
+    .row > * { flex: 1; min-width: 0; padding: 6px; font: inherit; }
+    button { width: 100%; padding: 8px; font: inherit; }
+    #status { min-height: 1.3em; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <form id="form">
+    <label><input type="checkbox" id="enabled"> Baxılmayan tabları bağla</label>
+    <div class="row">
+      <input type="number" id="amount" min="1" max="999" step="1" required aria-label="Müddət">
+      <select id="unit" aria-label="Vahid">
+        <option value="1">dəqiqə</option>
+        <option value="60">saat</option>
+        <option value="1440">gün</option>
+      </select>
+    </div>
+    <button>Yadda saxla</button>
+    <p id="status" role="status"></p>
+  </form>
+  <script src="popup.js"></script>
+</body>
+</html>

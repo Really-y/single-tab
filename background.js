@@ -4,6 +4,9 @@
 // Kept in session storage because the service worker can be stopped at any time.
 const freshKey = (tabId) => `fresh:${tabId}`;
 
+const seenKey = (tabId) => `seen:${tabId}`;
+const activeKey = (windowId) => `active:${windowId}`;
+
 const isPage = (url) => /^(https?|file):/.test(url ?? "");
 
 async function isFresh(tabId) {
@@ -57,7 +60,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) =>
-  enqueue(() => chrome.storage.session.remove(freshKey(tabId)))
+  enqueue(() => chrome.storage.session.remove([freshKey(tabId), seenKey(tabId)]))
 );
 
 // Blank tabs that were already open before the extension started are fresh too.
@@ -72,3 +75,64 @@ function markBlankTabs() {
 }
 chrome.runtime.onInstalled.addListener(markBlankTabs);
 chrome.runtime.onStartup.addListener(markBlankTabs);
+
+// --- Closing tabs that have not been visited for a while ---
+// Off until the user turns it on in the popup.
+
+const ALARM = "close-stale-tabs";
+
+// tab.lastAccessed is when a tab was activated, not when the user left it, so
+// the time a tab was last on screen is recorded separately.
+async function closeStaleTabs() {
+  const { autoClose } = await chrome.storage.local.get("autoClose");
+  const seen = await chrome.storage.session.get(null);
+  const now = Date.now();
+  for (const tab of await chrome.tabs.query({ windowType: "normal" })) {
+    if (tab.active) {
+      await chrome.storage.session.set({
+        [seenKey(tab.id)]: now,
+        [activeKey(tab.windowId)]: tab.id,
+      });
+      continue;
+    }
+    if (!autoClose?.enabled || tab.pinned || tab.audible) continue;
+    // Counting starts no earlier than when the setting was saved, so enabling
+    // it or shortening the limit does not close many tabs at once.
+    const lastVisit = Math.max(
+      tab.lastAccessed ?? 0,
+      seen[seenKey(tab.id)] ?? 0,
+      autoClose.since
+    );
+    if (now - lastVisit < autoClose.minutes * 60_000) continue;
+    // One tab that cannot be closed must not stop the others.
+    await chrome.tabs
+      .remove(tab.id)
+      .catch((error) => console.warn("Single Tab:", error));
+  }
+}
+
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  const now = Date.now();
+  enqueue(async () => {
+    const key = activeKey(windowId);
+    const previous = (await chrome.storage.session.get(key))[key];
+    const update = { [key]: tabId, [seenKey(tabId)]: now };
+    if (previous !== undefined) update[seenKey(previous)] = now;
+    await chrome.storage.session.set(update);
+  });
+});
+
+chrome.windows.onRemoved.addListener((windowId) =>
+  enqueue(() => chrome.storage.session.remove(activeKey(windowId)))
+);
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ALARM) enqueue(closeStaleTabs);
+});
+
+// Alarms can be lost on a browser restart, so this is checked on every start.
+enqueue(async () => {
+  if (!(await chrome.alarms.get(ALARM))) {
+    await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
+  }
+});
