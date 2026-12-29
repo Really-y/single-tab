@@ -33,6 +33,25 @@ async function drop(...keys) {
 
 const isPage = (url) => /^(https?|file):/.test(url ?? "");
 
+const TRACKING = /^(utm_.*|fbclid|gclid|dclid|gbraid|wbraid|msclkid|yclid|igshid|mc_cid|mc_eid)$/i;
+
+// Two addresses with the same key are the same page. Differences that do not
+// change the content are dropped; other parameters stay, because on many sites
+// they are the content (youtube.com/watch?v=...).
+function pageKey(address) {
+  const url = new URL(address);
+  const params = [...url.searchParams]
+    .filter(([name]) => !TRACKING.test(name))
+    .map((pair) => pair.map(encodeURIComponent).join("="))
+    .sort();
+  // "#section" is a place on the page, "#/path" and "#!path" are app routes.
+  const route = /^#[/!]/.test(url.hash) ? url.hash : "";
+  const scheme = url.protocol === "file:" ? "file:" : "";
+  const host = url.host.replace(/^www\./, "");
+  const path = url.pathname.replace(/\/+$/, "");
+  return `${scheme}//${host}${path}?${params.join("&")}${route}`;
+}
+
 // Events are handled one at a time; otherwise two identical tabs opened together
 // could each see the other as the original and both be closed.
 let queue = ready;
@@ -45,8 +64,13 @@ async function closeIfDuplicate(tabId, url) {
   const tabs = await chrome.tabs.query({ windowType: "normal" });
   const tab = tabs.find((t) => t.id === tabId);
   if (!tab) return;
+  const key = pageKey(url);
   const original = tabs.find(
-    (t) => t.id !== tabId && t.url === url && t.incognito === tab.incognito
+    (t) =>
+      t.id !== tabId &&
+      t.incognito === tab.incognito &&
+      isPage(t.url) &&
+      pageKey(t.url) === key
   );
   if (!original) return;
 

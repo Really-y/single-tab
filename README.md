@@ -11,7 +11,11 @@ olan ünvanı yeni tabda açanda yeni tab bağlanır və mövcud taba keçilir.
 
 ## Qaydalar
 
-- Ünvan tam eyni olmalıdır: `?a=1` və `?a=2`, `#x` və `#y` fərqli səhifə sayılır.
+- Azca fərqli ünvanlar eyni səhifə sayılır: `http`/`https`, `www.`, sondakı `/`,
+  `#bölmə`, izləmə parametrləri (`utm_...`, `fbclid`, `gclid`) və parametrlərin
+  sırası nəzərə alınmır.
+- Digər parametrlər fərqləndirir: `watch?v=1` və `watch?v=2` ayrı səhifələrdir.
+  `#/yol` və `#!yol` da ayrı səhifə sayılır.
 - Bütün adi pəncərələr yoxlanılır; gizli (incognito) tablar ayrıca müqayisə olunur.
 - Yalnız yeni açılan tab bağlanır. İşlədiyiniz tabda linklə artıq açıq olan
   səhifəyə keçsəniz, tab bağlanmır.
