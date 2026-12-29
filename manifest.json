@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Single Tab",
-  "version": "1.3.0",
-  "description": "Eyni səhifəni ikinci tabda açmağa imkan vermir: mövcud taba keçir. Çoxdan baxılmayan tabları bağlayır.",
+  "version": "1.4.0",
+  "description": "Keeps each page in one tab: opening it again switches to the tab you already have. Can also close tabs you no longer visit.",
   "minimum_chrome_version": "121",
   "permissions": ["tabs", "storage", "alarms"],
   "icons": {

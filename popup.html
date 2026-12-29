@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="az">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Single Tab</title>
@@ -12,21 +12,21 @@
   </header>
   <main>
     <label class="switch-row">
-      <span>Baxılmayan tabları bağla</span>
+      <span>Close unvisited tabs</span>
       <input type="checkbox" id="enabled" role="switch">
     </label>
     <fieldset id="limit" disabled>
-      <legend class="hidden">Nə qədər vaxtdan sonra</legend>
+      <legend class="hidden">Close after</legend>
       <div class="amount">
-        <button type="button" id="less" aria-label="Azalt">−</button>
+        <button type="button" id="less" aria-label="Decrease">−</button>
         <input type="number" id="amount" min="1" max="999" step="1" required
-          aria-label="Müddət" aria-describedby="summary">
-        <button type="button" id="more" aria-label="Artır">+</button>
+          aria-label="Time limit" aria-describedby="summary">
+        <button type="button" id="more" aria-label="Increase">+</button>
       </div>
       <div class="units">
-        <label><input type="radio" name="unit" value="1"><span>dəqiqə</span></label>
-        <label><input type="radio" name="unit" value="60"><span>saat</span></label>
-        <label><input type="radio" name="unit" value="1440" checked><span>gün</span></label>
+        <label><input type="radio" name="unit" value="1"><span>minutes</span></label>
+        <label><input type="radio" name="unit" value="60"><span>hours</span></label>
+        <label><input type="radio" name="unit" value="1440" checked><span>days</span></label>
       </div>
     </fieldset>
     <p id="summary" role="status"></p>

@@ -7,12 +7,14 @@ function render() {
   document.body.classList.toggle("on", enabled);
   $("limit").disabled = !enabled;
   if (!enabled) {
-    $("summary").textContent = "Söndürülüb, köhnə tablar açıq qalır.";
+    $("summary").textContent = "Off. Old tabs stay open.";
   } else if (!$("amount").validity.valid) {
-    $("summary").textContent = "1 ilə 999 arasında tam ədəd yazın.";
+    $("summary").textContent = "Enter a whole number from 1 to 999.";
   } else {
-    const name = unit().nextElementSibling.textContent;
-    $("summary").textContent = `${$("amount").value} ${name} baxılmayan tablar bağlanır.`;
+    const amount = Number($("amount").value);
+    const units = unit().nextElementSibling.textContent;
+    const name = amount === 1 ? units.slice(0, -1) : units;
+    $("summary").textContent = `Closes tabs not visited for ${amount} ${name}.`;
   }
 }
 
