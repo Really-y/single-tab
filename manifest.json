@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Single Tab",
+  "version": "1.0.0",
+  "description": "Eyni səhifəni ikinci tabda açmağa imkan vermir: mövcud taba keçir.",
+  "minimum_chrome_version": "102",
+  "permissions": ["tabs", "storage"],
+  "background": { "service_worker": "background.js" }
+}
