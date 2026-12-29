@@ -1,0 +1,164 @@
+:root {
+  color-scheme: light dark;
+  --strip: #c5dcd3;
+  --stale: #dbe9e3;
+  --sheet: #fafdfb;
+  --ink: #12332c;
+  --muted: #4c6a62;
+  --accent: #0b7a5e;
+  --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --strip: #0c1f1a;
+    --stale: #2a4b42;
+    --sheet: #1b3831;
+    --ink: #e6f4ee;
+    --muted: #a3c0b7;
+    --accent: #68d8b4;
+    --on-accent: #0c1f1a;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  width: 288px;
+  margin: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 14px/1.4 ui-rounded, "Segoe UI Variable Text", system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hidden { position: absolute; clip-path: inset(50%); }
+
+/* The tab strip: one live tab, and an old one that goes away when enabled. */
+.strip {
+  display: flex;
+  height: 44px;
+  padding: 8px 20px 0;
+  background: var(--strip);
+}
+.tab {
+  position: relative;
+  margin: 0;
+  padding: 0 18px;
+  border-radius: 10px 10px 0 0;
+  background: var(--sheet);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 36px;
+}
+.tab::before, .tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+}
+.tab::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--sheet) 10px);
+}
+.tab::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--sheet) 10px);
+}
+.stale {
+  width: 92px;
+  height: 28px;
+  margin: 3px 0 0 12px;
+  border-radius: 8px;
+  background: var(--stale);
+  transform-origin: left;
+}
+.on .stale { transform: scaleX(0); opacity: 0; }
+
+main { padding: 18px 20px 20px; }
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+#enabled {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--muted);
+  cursor: pointer;
+}
+#enabled::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sheet);
+}
+#enabled:checked { background: var(--accent); }
+#enabled:checked::before { transform: translateX(16px); }
+
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+fieldset:disabled { opacity: .4; }
+.amount {
+  display: flex;
+  align-items: center;
+  margin: 14px 0 12px;
+}
+.amount button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--stale);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.amount button:active { background: var(--strip); }
+#amount {
+  flex: 1;
+  min-width: 0;
+  margin: 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 68px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+  line-height: 76px;
+  text-align: center;
+  appearance: textfield;
+}
+#amount::-webkit-inner-spin-button { appearance: none; }
+
+.units { display: flex; gap: 4px; }
+.units label { position: relative; flex: 1; cursor: pointer; }
+.units input { position: absolute; opacity: 0; }
+.units span {
+  display: block;
+  border-radius: 8px;
+  line-height: 32px;
+  text-align: center;
+}
+.units input:checked + span { background: var(--accent); color: var(--on-accent); }
+.units input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+fieldset:disabled * { cursor: default; }
+
+#summary { min-height: 20px; margin: 16px 0 0; color: var(--muted); font-size: 13px; }
+
+/* Only after the saved state is shown, so opening the popup never animates. */
+@media (prefers-reduced-motion: no-preference) {
+  .ready .stale { transition: transform .22s ease-in, opacity .22s ease-in; }
+  .ready #enabled::before { transition: transform .15s ease-out; }
+}

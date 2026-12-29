@@ -25,6 +25,6 @@ vaxtı seçin (dəqiqə, saat və ya gün): həmin vaxt ərzində baxılmayan ta
 avtomatik bağlanacaq.
 
 - Aktiv, bərkidilmiş (pinned) və səs çıxaran tablar bağlanmır.
-- Vaxt tabdan çıxdığınız andan sayılır, ayarı saxlayanda isə yenidən başlayır.
+- Vaxt tabdan çıxdığınız andan sayılır, ayarı dəyişəndə isə yenidən başlayır.
 - Kompüterin yuxu rejimində və ya brauzerin bağlı olduğu vaxt da sayılır.
 - Bağlanan tabı Ctrl+Shift+T ilə qaytarmaq olar.

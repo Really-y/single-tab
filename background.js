@@ -85,17 +85,17 @@ const ALARM = "close-stale-tabs";
 // the time a tab was last on screen is recorded separately.
 async function closeStaleTabs() {
   const { autoClose } = await chrome.storage.local.get("autoClose");
+  if (!autoClose?.enabled) return;
   const seen = await chrome.storage.session.get(null);
+  const update = {};
   const now = Date.now();
   for (const tab of await chrome.tabs.query({ windowType: "normal" })) {
     if (tab.active) {
-      await chrome.storage.session.set({
-        [seenKey(tab.id)]: now,
-        [activeKey(tab.windowId)]: tab.id,
-      });
+      update[seenKey(tab.id)] = now;
+      update[activeKey(tab.windowId)] = tab.id;
       continue;
     }
-    if (!autoClose?.enabled || tab.pinned || tab.audible) continue;
+    if (tab.pinned || tab.audible) continue;
     // Counting starts no earlier than when the setting was saved, so enabling
     // it or shortening the limit does not close many tabs at once.
     const lastVisit = Math.max(
@@ -109,6 +109,7 @@ async function closeStaleTabs() {
       .remove(tab.id)
       .catch((error) => console.warn("Single Tab:", error));
   }
+  await chrome.storage.session.set(update);
 }
 
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
@@ -130,9 +131,15 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) enqueue(closeStaleTabs);
 });
 
-// Alarms can be lost on a browser restart, so this is checked on every start.
-enqueue(async () => {
-  if (!(await chrome.alarms.get(ALARM))) {
+// The alarm exists only while the setting is on, so nothing is polled when it is
+// off. Alarms can be lost on a browser restart, so this is checked on every start.
+async function syncAlarm() {
+  const { autoClose } = await chrome.storage.local.get("autoClose");
+  if (!autoClose?.enabled) {
+    await chrome.alarms.clear(ALARM);
+  } else if (!(await chrome.alarms.get(ALARM))) {
     await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
   }
-});
+}
+chrome.storage.local.onChanged.addListener(() => enqueue(syncAlarm));
+enqueue(syncAlarm);
