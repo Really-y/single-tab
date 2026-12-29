@@ -7,16 +7,35 @@ const freshKey = (tabId) => `fresh:${tabId}`;
 const seenKey = (tabId) => `seen:${tabId}`;
 const activeKey = (windowId) => `active:${windowId}`;
 
-const isPage = (url) => /^(https?|file):/.test(url ?? "");
+// Storage is read once per worker start and then mirrored in memory, so ordinary
+// page loads and tab switches cost no storage calls.
+let state;
+let autoClose;
+const ready = Promise.all([
+  chrome.storage.session.get(null),
+  chrome.storage.local.get("autoClose"),
+]).then(([session, local]) => {
+  state = session;
+  autoClose = local.autoClose;
+});
 
-async function isFresh(tabId) {
-  const key = freshKey(tabId);
-  return key in (await chrome.storage.session.get(key));
+function put(update) {
+  Object.assign(state, update);
+  return chrome.storage.session.set(update);
 }
+
+async function drop(...keys) {
+  const known = keys.filter((key) => key in state);
+  if (!known.length) return;
+  for (const key of known) delete state[key];
+  await chrome.storage.session.remove(known);
+}
+
+const isPage = (url) => /^(https?|file):/.test(url ?? "");
 
 // Events are handled one at a time; otherwise two identical tabs opened together
 // could each see the other as the original and both be closed.
-let queue = Promise.resolve();
+let queue = ready;
 function enqueue(task) {
   queue = queue.then(task).catch((error) => console.warn("Single Tab:", error));
 }
@@ -41,7 +60,7 @@ async function closeIfDuplicate(tabId, url) {
 
 chrome.tabs.onCreated.addListener((tab) =>
   enqueue(async () => {
-    await chrome.storage.session.set({ [freshKey(tab.id)]: true });
+    await put({ [freshKey(tab.id)]: true });
     const url = tab.pendingUrl || tab.url;
     if (isPage(url)) await closeIfDuplicate(tab.id, url);
   })
@@ -51,16 +70,16 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   if (!change.url && change.status !== "complete") return;
   if (!isPage(tab.url)) return;
   enqueue(async () => {
-    if (!(await isFresh(tabId))) return;
+    if (!(freshKey(tabId) in state)) return;
     await closeIfDuplicate(tabId, tab.url);
     if (change.status === "complete") {
-      await chrome.storage.session.remove(freshKey(tabId));
+      await drop(freshKey(tabId));
     }
   });
 });
 
 chrome.tabs.onRemoved.addListener((tabId) =>
-  enqueue(() => chrome.storage.session.remove([freshKey(tabId), seenKey(tabId)]))
+  enqueue(() => drop(freshKey(tabId), seenKey(tabId)))
 );
 
 // Blank tabs that were already open before the extension started are fresh too.
@@ -68,7 +87,7 @@ function markBlankTabs() {
   enqueue(async () => {
     for (const tab of await chrome.tabs.query({})) {
       if (!isPage(tab.pendingUrl || tab.url)) {
-        await chrome.storage.session.set({ [freshKey(tab.id)]: true });
+        await put({ [freshKey(tab.id)]: true });
       }
     }
   });
@@ -84,9 +103,7 @@ const ALARM = "close-stale-tabs";
 // tab.lastAccessed is when a tab was activated, not when the user left it, so
 // the time a tab was last on screen is recorded separately.
 async function closeStaleTabs() {
-  const { autoClose } = await chrome.storage.local.get("autoClose");
   if (!autoClose?.enabled) return;
-  const seen = await chrome.storage.session.get(null);
   const update = {};
   const now = Date.now();
   for (const tab of await chrome.tabs.query({ windowType: "normal" })) {
@@ -100,7 +117,7 @@ async function closeStaleTabs() {
     // it or shortening the limit does not close many tabs at once.
     const lastVisit = Math.max(
       tab.lastAccessed ?? 0,
-      seen[seenKey(tab.id)] ?? 0,
+      state[seenKey(tab.id)] ?? 0,
       autoClose.since
     );
     if (now - lastVisit < autoClose.minutes * 60_000) continue;
@@ -109,22 +126,23 @@ async function closeStaleTabs() {
       .remove(tab.id)
       .catch((error) => console.warn("Single Tab:", error));
   }
-  await chrome.storage.session.set(update);
+  await put(update);
 }
 
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
   const now = Date.now();
   enqueue(async () => {
+    if (!autoClose?.enabled) return;
     const key = activeKey(windowId);
-    const previous = (await chrome.storage.session.get(key))[key];
+    const previous = state[key];
     const update = { [key]: tabId, [seenKey(tabId)]: now };
     if (previous !== undefined) update[seenKey(previous)] = now;
-    await chrome.storage.session.set(update);
+    await put(update);
   });
 });
 
 chrome.windows.onRemoved.addListener((windowId) =>
-  enqueue(() => chrome.storage.session.remove(activeKey(windowId)))
+  enqueue(() => drop(activeKey(windowId)))
 );
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -134,12 +152,17 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 // The alarm exists only while the setting is on, so nothing is polled when it is
 // off. Alarms can be lost on a browser restart, so this is checked on every start.
 async function syncAlarm() {
-  const { autoClose } = await chrome.storage.local.get("autoClose");
   if (!autoClose?.enabled) {
     await chrome.alarms.clear(ALARM);
   } else if (!(await chrome.alarms.get(ALARM))) {
     await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
   }
 }
-chrome.storage.local.onChanged.addListener(() => enqueue(syncAlarm));
+chrome.storage.local.onChanged.addListener((changes) =>
+  enqueue(async () => {
+    if (!changes.autoClose) return;
+    autoClose = changes.autoClose.newValue;
+    await syncAlarm();
+  })
+);
 enqueue(syncAlarm);
